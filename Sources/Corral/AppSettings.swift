@@ -151,6 +151,8 @@ final class AppSettings: ObservableObject {
     @Published var blurOverlay: Bool { didSet { defaults.set(blurOverlay, forKey: "blurOverlay") } }
     @Published var showHints: Bool { didSet { defaults.set(showHints, forKey: "showHints") } }
     @Published private(set) var shortcuts: [String: KeyCombo]
+    /// Actions dont le raccourci n'a pas pu être enregistré (pris par une autre app)
+    @Published var unavailable: Set<String> = []
 
     private init() {
         let d = UserDefaults.standard

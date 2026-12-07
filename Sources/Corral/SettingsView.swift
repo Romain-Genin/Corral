@@ -509,6 +509,8 @@ struct ScreenPreview: View {
 
 struct MousePane: View {
     @ObservedObject private var settings = AppSettings.shared
+    @State private var siblingHeld = Sibling.heldModifier
+    private let timer = Timer.publish(every: 2, on: .main, in: .common).autoconnect()
 
     var body: some View {
         Form {
@@ -516,11 +518,22 @@ struct MousePane: View {
                 Toggle("Déplacer et redimensionner avec les touches de modification", isOn: $settings.dragEnabled)
                 Picker("Touches", selection: $settings.dragModifier) {
                     ForEach(DragModifier.allCases) { modifier in
-                        Text(modifier.label).tag(modifier)
+                        Text(modifier.rawValue == siblingHeld ? "\(modifier.label) (\(Sibling.name))" : modifier.label)
+                            .tag(modifier)
                     }
                 }
                 .pickerStyle(.segmented)
                 .disabled(!settings.dragEnabled)
+                if settings.dragEnabled, let held = siblingHeld, held == settings.dragModifier.rawValue {
+                    let alternative = DragModifier.allCases.first { $0.rawValue != held } ?? .controlCommand
+                    HStack(spacing: 8) {
+                        Image(systemName: "exclamationmark.triangle.fill").foregroundColor(.orange)
+                        Text("\(Sibling.name) utilise aussi \(settings.dragModifier.label) pour ajuster sa zone.")
+                            .fixedSize(horizontal: false, vertical: true)
+                        Spacer()
+                        Button("Utiliser \(alternative.label)") { settings.dragModifier = alternative }
+                    }
+                }
             }
 
             Section {
@@ -545,6 +558,7 @@ struct MousePane: View {
             }
         }
         .formStyle(.grouped)
+        .onReceive(timer) { _ in siblingHeld = Sibling.heldModifier }
     }
 }
 
@@ -622,6 +636,11 @@ struct ShortcutsPane: View {
         HStack(spacing: 10) {
             ActionIcon(action: action)
             Text(action.title)
+            if settings.unavailable.contains(action.rawValue) {
+                Image(systemName: "exclamationmark.triangle.fill")
+                    .foregroundColor(.orange)
+                    .help("Raccourci déjà utilisé par une autre app : choisissez-en un autre.")
+            }
             Spacer()
             KeyComboRecorder(action: action)
         }
@@ -634,6 +653,7 @@ struct KeyComboRecorder: View {
     @ObservedObject private var settings = AppSettings.shared
     @State private var recording = false
     @State private var monitor: Any?
+    @State private var warning: String?
 
     var body: some View {
         HStack(spacing: 6) {
@@ -641,7 +661,13 @@ struct KeyComboRecorder: View {
                 if recording { stop() } else { start() }
             } label: {
                 Group {
-                    if recording {
+                    if let warning = warning {
+                        Text(warning)
+                            .font(.callout)
+                            .foregroundColor(.orange)
+                            .padding(.horizontal, 8)
+                            .frame(height: 24)
+                    } else if recording {
                         Text("Tapez le raccourci…")
                             .font(.callout)
                             .foregroundColor(.accentColor)
@@ -696,7 +722,15 @@ struct KeyComboRecorder: View {
                 NSSound.beep() // au moins ⌘, ⌃ ou ⌥
                 return nil
             }
-            settings.setCombo(KeyCombo(keyCode: UInt32(event.keyCode), modifiers: modifiers), for: action)
+            let combo = KeyCombo(keyCode: UInt32(event.keyCode), modifiers: modifiers)
+            if Sibling.registeredCombos.contains(combo) {
+                NSSound.beep()
+                stop()
+                warning = "Déjà utilisé par \(Sibling.name)"
+                DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { warning = nil }
+                return nil
+            }
+            settings.setCombo(combo, for: action)
             stop()
             return nil
         }

@@ -75,6 +75,8 @@ Tous sont modifiables dans Réglages → Raccourcis (clique sur le raccourci, pu
 | Écran suivant / précédent | `⌃⌥⌘→` `⌃⌥⌘←` |
 | Dispositions 1 à 9 | `⌃⌥⌘1` … `⌃⌥⌘9` |
 
+Corral cohabite avec [Lucarne](https://github.com/Romain-Genin/Lucarne) : chaque app publie ses raccourcis et lit ceux de l'autre. Un raccourci déjà pris par Lucarne est refusé à l'enregistrement, un raccourci refusé par macOS (pris par une autre app) est signalé par une icône orange, et les touches maintenues en commun déclenchent un avertissement dans Réglages → Souris.
+
 Les raccourcis utilisent la position physique des touches, donc ils fonctionnent aussi en AZERTY (les lettres choisies sont au même endroit qu'en QWERTY).
 
 ## Structure du code
@@ -85,6 +87,7 @@ Sources/Corral/
 ├── AppDelegate.swift     icône et menu de la barre des menus, enregistrement des raccourcis
 ├── Icons.swift           icônes dessinées en code (mini-schémas des positions, barre des menus)
 ├── Dialogs.swift         boîtes de dialogue et actions sur les dispositions
+├── Sibling.swift         coopération avec Lucarne (raccourcis, touches maintenues)
 ├── Accessibility.swift   ManagedWindow : lecture et déplacement des fenêtres via AXUIElement
 ├── Geometry.swift        conversions de coordonnées Cocoa ↔ AX, calculs de grille
 ├── GridOverlay.swift     fenêtres plein écran + vue de la grille (souris et clavier)

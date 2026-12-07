@@ -101,16 +101,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func registerHotKeys() {
         let center = HotKeyCenter.shared
         center.unregisterAll()
+        var registered: [KeyCombo] = []
+        var unavailable = Set<String>()
         for action in WindowAction.allCases {
             guard let combo = AppSettings.shared.combo(for: action) else { continue }
-            center.register(combo) { [weak self] in self?.perform(action) }
+            let ok = center.register(combo) { [weak self] in self?.perform(action) }
+            if ok { registered.append(combo) } else { unavailable.insert(action.rawValue) }
         }
         for (index, layout) in LayoutStore.shared.layouts.prefix(9).enumerated() {
             let id = layout.id
-            center.register(KeyCombo(AppDelegate.layoutKeys[index], KeyCombo.ctrlOptCmd)) {
-                LayoutStore.shared.apply(id: id)
-            }
+            let combo = KeyCombo(AppDelegate.layoutKeys[index], KeyCombo.ctrlOptCmd)
+            let ok = center.register(combo) { LayoutStore.shared.apply(id: id) }
+            if ok { registered.append(combo) }
         }
+        // Raccourcis refusés par macOS (déjà pris par une autre app) : signalés dans les réglages
+        AppSettings.shared.unavailable = unavailable
+        Sibling.publish(registered: registered)
     }
 
     private func perform(_ action: WindowAction) {

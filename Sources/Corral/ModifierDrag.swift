@@ -12,6 +12,8 @@ final class ModifierDragController {
     private var startFrame: CGRect = .zero
     private var fromLeft = false
     private var fromTop = false
+    private var pending: Mode = .idle
+    private var pendingSince = Date.distantPast
 
     func start() {
         guard monitor == nil else { return }
@@ -43,7 +45,24 @@ final class ModifierDragController {
         } else {
             wanted = .idle
         }
-        if wanted != mode { begin(wanted) }
+        if wanted == .idle {
+            pending = .idle
+            if mode != .idle { end() }
+            return
+        }
+        if mode == .idle {
+            // Les touches doivent rester stables un court instant : enchaîner un raccourci
+            // (⌃⌥⌘…) ne déplace pas de fenêtre par accident.
+            if pending != wanted {
+                pending = wanted
+                pendingSince = Date()
+                return
+            }
+            guard Date().timeIntervalSince(pendingSince) >= 0.15 else { return }
+            begin(wanted)
+        } else if wanted != mode {
+            begin(wanted)
+        }
 
         guard mode != .idle, event.type == .mouseMoved, let window = window else { return }
         let p = ScreenMath.mouseAX
