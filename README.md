@@ -21,7 +21,13 @@ Petit gestionnaire de fenêtres pour macOS, inspiré de Lasso. L'app vit dans la
 
 La grille s'affiche sur un fond flouté, avec un fondu à l'ouverture. La sélection s'anime et affiche l'icône de l'app, ses dimensions et la position actuelle de la fenêtre en pointillés. Les écrans inactifs indiquent leur nom.
 
-## Compiler et installer
+## Installation
+
+1. Télécharge `Corral-<version>.dmg` dans les [Releases](https://github.com/Romain-Genin/Corral/releases).
+2. Ouvre-le et glisse **Corral** sur le dossier **Applications**.
+3. Premier lancement : l'app n'étant pas notarisée par Apple, macOS la bloque une fois. Ouvre Réglages Système → Confidentialité et sécurité, puis clique sur « Ouvrir quand même » en bas de la page. Variante dans le Terminal : `xattr -dr com.apple.quarantine /Applications/Corral.app`.
+
+## Compiler depuis les sources
 
 Prérequis : macOS 13 ou plus récent, et les outils en ligne de commande (`xcode-select --install`). Xcode complet n'est pas nécessaire.
 
@@ -31,7 +37,7 @@ chmod +x build.sh
 ./build.sh --install      # compile, copie dans /Applications et lance
 ```
 
-Autres options : `./build.sh` (compile seulement, dans `build/Corral.app`) et `./build.sh --universal` (binaire Apple Silicon + Intel).
+Autres options : `./build.sh` (compile seulement, dans `build/Corral.app`), `./build.sh --universal` (binaire Apple Silicon + Intel) et `./build.sh --dmg` (crée aussi le DMG à glisser-déposer ; `brew install create-dmg` pour la mise en page avec fond et flèche).
 
 **Autorisation Accessibilité** : au premier lancement, macOS la demande. Va dans Réglages Système → Confidentialité et sécurité → Accessibilité et active **Corral**. Sans elle, l'app ne peut pas déplacer les fenêtres des autres applications.
 
@@ -104,6 +110,15 @@ Pour éditer dans Xcode avec l'autocomplétion : File → Open… → le dossier
 - Les fenêtres en plein écran natif et certaines fenêtres système ne peuvent pas être déplacées (limite de l'API d'accessibilité).
 - Certaines apps imposent une taille minimale ou un pas de redimensionnement (Terminal, par exemple) : la fenêtre peut alors ne pas remplir exactement la zone.
 - Une disposition retrouve les fenêtres par app, puis par titre, puis dans l'ordre. Les apps fermées au moment de la restauration sont ignorées.
+
+## Publier une version
+
+Le workflow `.github/workflows/release.yml` compile l'app sur un Mac de GitHub et joint le DMG à une release :
+
+- `git tag v1.1 && git push origin v1.1` publie la release v1.1 (pense à mettre à jour `CFBundleShortVersionString` dans `Resources/Info.plist`) ;
+- Actions → Release → *Run workflow* crée un brouillon de release, visible seulement par toi.
+
+Avec un compte Apple Developer, ajoute les secrets décrits en tête du workflow : l'app est alors signée « Developer ID » et notarisée, macOS l'ouvre sans avertissement et garde les autorisations d'une version à l'autre.
 
 ## Confidentialité
 
